@@ -8,7 +8,7 @@
 :root{--bg:#10141c;--card:#1a2030;--card2:#232c42;--ink:#eef1f7;--mut:#8b94a8;--line:#2f3956;--home:#ff8a3d;--away:#4dabf7;--ok:#2f9e44;--bad:#e03131;--acc:#7048e8}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{height:100vh;height:100dvh;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0b0e14;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tabs{display:flex;gap:4px}
@@ -100,20 +100,55 @@ select,input[type=text],textarea{background:var(--card2);border:1px solid var(--
 @media(max-width:800px){.setgrid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr)}}
 textarea{width:100%;height:240px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .mut{color:var(--mut);font-size:12px}
+
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pbox{user-select:none;-webkit-user-select:none}
+#menu.sheet{left:0;right:0;bottom:0;top:auto;width:auto;border-radius:16px 16px 0 0;padding:12px 12px max(14px,env(safe-area-inset-bottom))}
+#menu.sheet .opt{padding:17px 6px;font-size:15px}
+@media (max-width:700px){
+ header{padding:4px 6px;gap:6px}
+ .tabs{order:1}.tabs button{padding:7px 12px;font-size:18px}
+ header>.btn{order:2;padding:7px 12px;font-size:17px}
+ #bCsv2{margin-left:auto}
+ #hscore{order:3;flex-basis:100%;min-width:0;gap:8px}
+ #hscore .pt{font-size:24px;min-width:28px}
+ #hscore span.n{max-width:34vw;font-size:14px}
+ .per{order:4;flex-basis:100%}.per button{flex:1;padding:7px 0}
+ .lbl{display:none}
+ #pgGame{padding:6px;gap:6px}
+ .sec{padding:6px 6px 8px}
+ .sh{margin-bottom:4px}.sh b{font-size:15px}
+ .grid{gap:6px}
+ .pbox .nm,.pbox .st{display:none}
+ .pbox .num{font-size:36px}
+ .scroll{padding:8px}
+ .big .p{font-size:34px}.big .n{font-size:14px}
+ .tbl th,.tbl td{padding:6px 4px;font-size:13px}
+ .card{padding:10px}
+}
+@media (max-height:500px){
+ header{padding:3px 8px}
+ #pgGame{padding:5px;gap:5px}
+ .sec{padding:4px 8px 6px}.sh{margin-bottom:2px}
+ .grid{gap:5px}
+ .pbox .nm,.pbox .st{display:none}
+ .pbox .num{font-size:28px}
+ #menu{padding:6px 8px}.opt{padding:8px 6px;font-size:13px}.mrow{margin:4px 0}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="tabs" id="tabs">
-    <button data-p="Game" class="on">🏀 Partita</button>
-    <button data-p="Recap">📊 Recap &amp; Stats</button>
-    <button data-p="Setup">👥 Squadre</button>
+    <button data-p="Game" class="on" title="Partita">🏀<span class="lbl"> Partita</span></button>
+    <button data-p="Recap" title="Recap e statistiche">📊<span class="lbl"> Recap &amp; Stats</span></button>
+    <button data-p="Setup" title="Squadre">👥<span class="lbl"> Squadre</span></button>
   </div>
   <div id="hscore"></div>
   <div class="per" id="per"></div>
-  <button class="btn" id="bCsv2" title="Scarica il recap della partita in CSV">⬇ CSV</button>
-  <button class="btn danger" id="bReset" title="Azzera la partita">🔄 Riavvia partita</button>
-  <button class="btn" id="bUndo">↶ Annulla ultima</button>
+  <button class="btn" id="bCsv2" title="Scarica il recap della partita in CSV">⬇<span class="lbl"> CSV</span></button>
+  <button class="btn danger" id="bReset" title="Riavvia partita">🔄<span class="lbl"> Riavvia partita</span></button>
+  <button class="btn" id="bUndo" title="Annulla ultima">↶<span class="lbl"> Annulla ultima</span></button>
 </header>
 
 <div class="page on" id="pgGame">
@@ -221,7 +256,8 @@ function renderGame(){
     const ps=players(t),evs=teamEv(t);
     $('nm'+t).textContent=S.teams[t].name; $('tp'+t).textContent=calc(evs).pts;
     const g=$('grid'+t);
-    g.style.gridTemplateColumns=`repeat(${Math.min(6,Math.max(1,Math.ceil(ps.length/2)))},minmax(0,1fr))`;
+    const narrow=matchMedia('(max-width:700px)').matches;
+    g.style.gridTemplateColumns=`repeat(${narrow?4:Math.min(6,Math.max(1,Math.ceil(ps.length/2)))},minmax(0,1fr))`;
     g.innerHTML=ps.map(p=>{const s=calc(evs.filter(e=>e.key===p.key));
       return `<button class="pbox" data-team="${t}" data-key="${esc(p.key)}"><div class="num">${esc(p.num||'·')}</div><div class="nm">${esc(p.name)}</div><div class="st"><b>${s.pts}</b> pt · ${s.pf} F · ${s.reb} R</div></button>`;}).join('');
   });
@@ -238,6 +274,8 @@ function openMenu(team,key,el){
   m.innerHTML=`<div class="mh"><b>${esc(pname(team,key))}</b><span>${esc(S.teams[team].name)} · ${pl(S.period)}</span></div>`+
     OPTS.map(r=>`<div class="mrow">${[r.a,r.b].map(o=>`<button class="opt ${o.c}" data-t="${o.t}">${o.l}</button>`).join('')}</div>`).join('');
   m.style.display='block';
+  if(matchMedia('(max-width:700px)').matches){m.classList.add('sheet');m.style.top='';m.style.left='';return;}
+  m.classList.remove('sheet');
   const r=el.getBoundingClientRect(),H=m.offsetHeight,W=m.offsetWidth;
   let top=r.bottom+6; if(top+H>innerHeight-8)top=Math.max(8,r.top-H-6);
   let left=r.left+r.width/2-W/2; left=Math.max(8,Math.min(left,innerWidth-W-8));
@@ -366,6 +404,7 @@ $('setup').addEventListener('change',async e=>{
   if(id==='fImp'){try{const d=JSON.parse(await f.text());if(!d.teams||!Array.isArray(d.events))throw 0;S=d;save();renderSetup();renderHeader();toast('Backup importato');}catch(_){alert('File non valido');}}
 });
 
+matchMedia('(max-width:700px)').addEventListener('change',()=>{closeMenu();if($('pgGame').classList.contains('on'))renderGame();});
 renderHeader();renderGame();
 </script>
 </body>
