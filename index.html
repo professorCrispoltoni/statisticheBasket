@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Basket Tools</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:#10141c;color:#eef1f7;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1{margin:0;font-size:30px}
+p.sub{margin:6px 0 0;color:#8b94a8;text-align:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,320px));gap:18px;justify-content:center;width:100%}
+a.card{display:flex;flex-direction:column;gap:8px;padding:26px 22px;background:#1a2030;border:1px solid #2f3956;border-radius:16px;color:inherit;text-decoration:none;border-top:4px solid var(--c);transition:transform .12s,background .15s}
+a.card:hover{transform:translateY(-3px);background:#232c42}
+a.card .ic{font-size:44px;line-height:1}
+a.card b{font-size:22px}
+a.card span{color:#8b94a8;font-size:14px}
+.s{--c:#ff8a3d}.c{--c:#4dabf7}
+</style>
+</head>
+<body>
+  <div><h1>🏀 Basket Tools</h1><p class="sub">Scegli lo strumento</p></div>
+  <div class="cards">
+    <a class="card s" href="stats-basket.html"><div class="ic">📊</div><b>Stats Basket</b><span>Statistiche dei giocatori durante la partita, recap e CSV.</span></a>
+    <a class="card c" href="clip-basket.html"><div class="ic">🎬</div><b>Clip Video</b><span>Seleziona le clip dal video della partita ed estraile per i giocatori.</span></a>
+  </div>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Stats Basket</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#10141c;--card:#1a2030;--card2:#232c42;--ink:#eef1f7;--mut:#8b94a8;--line:#2f3956;--home:#ff8a3d;--away:#4dabf7;--ok:#2f9e44;--bad:#e03131;--acc:#7048e8}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0b0e14;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs{display:flex;gap:4px}
+.tabs button{background:none;border:0;padding:7px 12px;border-radius:8px;color:var(--mut);font-weight:600}
+.tabs button.on{background:var(--card2);color:var(--ink)}
+#hscore{flex:1;display:flex;justify-content:center;align-items:center;gap:12px;font-weight:700;min-width:260px}
+#hscore .pt{font-size:26px;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+#hscore .h{color:var(--home)}#hscore .a{color:var(--away)}
+#hscore span.n{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.per{display:flex;gap:4px}
+.per button{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-weight:600;color:var(--mut)}
+.per button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+.btn:hover{background:#2c3752}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn.go:disabled{opacity:.35;cursor:default}
+.btn.danger{border-color:var(--bad);color:#ff8787}
+.page{display:none;flex:1;min-height:0}
+.page.on{display:flex}
+/* dashboard */
+#pgGame{flex-direction:column;gap:8px;padding:8px}
+.sec{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:12px;padding:8px 10px 10px;border-top:3px solid var(--c)}
+.sec.H{--c:var(--home)}.sec.A{--c:var(--away)}
+.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.sh b{font-size:16px;color:var(--c)}
+.sh .tp{font-size:20px;font-weight:800}
+.sh small{color:var(--mut)}
+.grid{flex:1;min-height:0;display:grid;grid-auto-rows:1fr;gap:8px}
+.pbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:0;transition:transform .08s,background .2s}
+.pbox:hover{border-color:var(--c)}
+.pbox:active{transform:scale(.97)}
+.pbox .num{font-size:30px;font-weight:800;color:var(--c);line-height:1}
+.pbox .nm{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbox .st{font-size:12px;color:var(--mut)}
+.pbox .st b{color:var(--ink)}
+.pbox.sel{outline:2px solid var(--c);background:#2c3752}
+.pbox.flash{background:#2b6a3a}
+/* menu */
+#menu{position:fixed;z-index:50;width:340px;background:#283250;border:1px solid #3b4768;border-radius:14px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:none}
+#menu .mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+#menu .mh span{font-size:12px;color:var(--mut)}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.opt{border:0;border-radius:8px;padding:14px 6px;font-weight:700;font-size:14px;line-height:1.15;color:#fff}
+.opt.good{background:var(--ok)}
+.opt.bad{background:var(--bad)}
+.opt:hover{filter:brightness(1.15)}
+.opt:active{transform:scale(.96)}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0b0e14;border:1px solid var(--line);padding:9px 14px;border-radius:10px;display:none;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+/* recap */
+.scroll{flex:1;min-height:0;overflow:auto;padding:12px;width:100%}
+.wrap{max-width:1150px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:0 0 8px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],textarea{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit}
+.big{display:flex;justify-content:center;align-items:center;gap:20px;font-weight:800}
+.big .p{font-size:46px;font-variant-numeric:tabular-nums}
+.big .n{font-size:18px}
+.h{color:var(--home)}.a{color:var(--away)}
+.cmp{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:2px 8px;align-items:center;margin-bottom:8px}
+.cmp .l{text-align:center;color:var(--mut);font-size:13px}
+.cmp .v{font-weight:700;font-variant-numeric:tabular-nums}
+.cmp .v.h{text-align:right}.cmp .v.a{text-align:left}
+.bar{grid-column:1/4;height:6px;border-radius:3px;background:var(--away);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--home)}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{color:var(--mut);font-size:12px;font-weight:600}
+.tbl td.l,.tbl th.l{text-align:left}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:var(--card2)}
+.tbl tr.tot td{font-weight:800;border-top:2px solid var(--line);cursor:default}
+.tbl td.pts{font-weight:800}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--card2);border:0;padding:7px 14px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#fff}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:80}
+#modal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:640px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.tile{background:var(--card2);border-radius:10px;padding:8px;text-align:center}
+.tile b{display:block;font-size:24px}
+.tile span{font-size:11px;color:var(--mut)}
+.ev{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ev .q{background:var(--card2);border-radius:5px;padding:0 6px;font-size:11px;color:var(--mut)}
+.ev .x{margin-left:auto;background:none;border:0;color:var(--mut);font-size:16px}
+.ev .x:hover{color:var(--bad)}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.setgrid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr)}}
+textarea{width:100%;height:240px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.mut{color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs" id="tabs">
+    <button data-p="Game" class="on">🏀 Partita</button>
+    <button data-p="Recap">📊 Recap &amp; Stats</button>
+    <button data-p="Setup">👥 Squadre</button>
+  </div>
+  <div id="hscore"></div>
+  <div class="per" id="per"></div>
+  <button class="btn" id="bCsv2" title="Scarica il recap della partita in CSV">⬇ CSV</button>
+  <button class="btn danger" id="bReset" title="Azzera la partita">🔄 Riavvia partita</button>
+  <button class="btn" id="bUndo">↶ Annulla ultima</button>
+</header>
+
+<div class="page on" id="pgGame">
+  <div class="sec H" id="secH"><div class="sh"><b id="nmH"></b><span class="tp" id="tpH"></span><small>CASA</small></div><div class="grid" id="gridH"></div></div>
+  <div class="sec A" id="secA"><div class="sh"><b id="nmA"></b><span class="tp" id="tpA"></span><small>OSPITI</small></div><div class="grid" id="gridA"></div></div>
+</div>
+
+<div class="page" id="pgRecap"><div class="scroll"><div class="wrap" id="recap"></div></div></div>
+
+<div class="page" id="pgSetup"><div class="scroll"><div class="wrap" id="setup"></div></div></div>
+
+<div id="menu"></div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='statsbasket:v1';
+const TEST_H="4;Rossi\n5;Bianchi\n7;Conti\n8;Ferri\n9;Greco\n10;Moretti\n11;Costa\n13;Marini\n14;Gallo\n15;Villa";
+const TEST_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n12;Serra\n13;Leone\n21;Longo\n23;Barbieri";
+
+/* ---- stato ---- */
+function fresh(){return{teams:{H:{name:'Fratta',raw:TEST_H},A:{name:'Ospiti',raw:TEST_A}},events:[],period:1};}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.teams&&Array.isArray(d.events))return d;}catch(_){}return fresh();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}}
+let S=load(),rTeam='H',rPeriod='all',menu=null,toastT=null;
+
+/* ---- azioni ---- */
+const OPTS=[
+ {a:{t:'ftm',l:'Tiro libero segnato',c:'good'},b:{t:'ftx',l:'Tiro libero sbagliato',c:'bad'}},
+ {a:{t:'t2m',l:'Tiro da 2 segnato',c:'good'},b:{t:'t2x',l:'Tiro da 2 sbagliato',c:'bad'}},
+ {a:{t:'t3m',l:'Tiro da 3 segnato',c:'good'},b:{t:'t3x',l:'Tiro da 3 sbagliato',c:'bad'}},
+ {a:{t:'oreb',l:'Rimbalzo offensivo',c:'good'},b:{t:'dreb',l:'Rimbalzo difensivo',c:'bad'}},
+ {a:{t:'pfd',l:'Fallo subito',c:'good'},b:{t:'pf',l:'Fallo fatto',c:'bad'}},
+ {a:{t:'stl',l:'Palla recuperata',c:'good'},b:{t:'tov',l:'Palla persa',c:'bad'}}];
+const PAIR={};OPTS.forEach(r=>{PAIR[r.a.t]=r.b.t;PAIR[r.b.t]=r.a.t;});
+const NAME={ftm:'Tiro libero segnato',ftx:'Tiro libero sbagliato',t2m:'Tiro da 2 segnato',t2x:'Tiro da 2 sbagliato',t3m:'Tiro da 3 segnato',t3x:'Tiro da 3 sbagliato',oreb:'Rimbalzo offensivo',dreb:'Rimbalzo difensivo',pf:'Fallo fatto',pfd:'Fallo subito',tov:'Palla persa',stl:'Palla recuperata'};
+
+function parse(raw,team){
+  const out=[],seen=new Set();
+  raw.split(/\r?\n/).forEach(l=>{
+    l=l.trim(); if(!l)return;
+    if(/^(n|num|numero|#)\b/i.test(l)&&/nome|giocatore/i.test(l))return;
+    let num='',name=l;
+    const m=l.match(/^(\d{1,3})\s*[;,\t.\-:]?\s+(.+)$/)||l.match(/^(\d{1,3})\s*[;,\t.\-:]\s*(.+)$/);
+    if(m){num=m[1];name=m[2];}
+    name=name.replace(/[;,\t]+/g,' ').trim();
+    let k=team+'|'+(num||name); if(seen.has(k))k+='#'+out.length; seen.add(k);
+    out.push({key:k,num,name});
+  });
+  return out;
+}
+const players=t=>parse(S.teams[t].raw,t);
+const pname=(t,key)=>{const p=players(t).find(x=>x.key===key);return p?(p.num?'#'+p.num+' ':'')+p.name:'(giocatore rimosso)';};
+
+function calc(evs){
+  const s={ftm:0,ftx:0,t2m:0,t2x:0,t3m:0,t3x:0,oreb:0,dreb:0,pf:0,pfd:0,tov:0,stl:0};
+  evs.forEach(e=>{if(e.type in s)s[e.type]++;});
+  s.pts=s.ftm+2*s.t2m+3*s.t3m; s.fta=s.ftm+s.ftx; s.t2a=s.t2m+s.t2x; s.t3a=s.t3m+s.t3x;
+  s.fgm=s.t2m+s.t3m; s.fga=s.t2a+s.t3a; s.reb=s.oreb+s.dreb; return s;
+}
+const pct=(m,a)=>a?Math.round(100*m/a)+'%':'–';
+const pl=p=>p>4?'OT':'Q'+p;
+const teamEv=(t,evs=S.events)=>evs.filter(e=>e.team===t);
+
+/* ---- tab ---- */
+function show(p){
+  closeMenu();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  ['Game','Recap','Setup'].forEach(x=>$('pg'+x).classList.toggle('on',x===p));
+  if(p==='Game')renderGame(); if(p==='Recap')renderRecap(); if(p==='Setup')renderSetup();
+}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.p);};
+
+/* ---- header ---- */
+function renderHeader(){
+  const h=calc(teamEv('H')).pts,a=calc(teamEv('A')).pts;
+  $('hscore').innerHTML=`<span class="n h">${esc(S.teams.H.name)}</span><span class="pt h">${h}</span><span style="color:var(--mut)">–</span><span class="pt a">${a}</span><span class="n a">${esc(S.teams.A.name)}</span>`;
+  $('per').innerHTML=[1,2,3,4,5].map(p=>`<button data-p="${p}" class="${S.period===p?'on':''}">${pl(p)}</button>`).join('');
+}
+$('per').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.period=+b.dataset.p;save();renderHeader();};
+function resetGame(){
+  const n=S.events.length;
+  $('mbox').innerHTML=`<h3 style="margin:0 0 8px">Riavviare la partita?</h3>
+   <p style="margin:0 0 14px;color:var(--mut)">${n?`Verranno cancellate <b style="color:var(--ink)">${n} azioni</b> e il punteggio tornerà 0–0.`:'Il punteggio tornerà 0–0.'} Le squadre restano.</p>
+   <div class="toolbar" style="justify-content:flex-end"><button class="btn" id="rcNo">Annulla</button><button class="btn" id="rcCsv">⬇ Scarica CSV e riavvia</button><button class="btn danger" id="rcYes">Riavvia senza scaricare</button></div>`;
+  $('modal').style.display='flex';
+}
+function doReset(){S.events=[];S.period=1;save();closeMenu();$('modal').style.display='none';show(document.querySelector('#tabs button.on').dataset.p);renderHeader();toast('Partita riavviata');}
+$('bReset').onclick=resetGame;
+$('bCsv2').onclick=()=>exportCsv(true);
+$('bUndo').onclick=()=>{
+  const e=S.events.pop(); if(!e){toast('Niente da annullare');return;}
+  save(); toast('Annullato: '+pname(e.team,e.key)+' – '+NAME[e.type]); refresh();
+};
+function refresh(){renderHeader();if($('pgGame').classList.contains('on'))renderGame();if($('pgRecap').classList.contains('on'))renderRecap();}
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',2600);}
+
+/* ---- dashboard ---- */
+function renderGame(){
+  ['H','A'].forEach(t=>{
+    const ps=players(t),evs=teamEv(t);
+    $('nm'+t).textContent=S.teams[t].name; $('tp'+t).textContent=calc(evs).pts;
+    const g=$('grid'+t);
+    g.style.gridTemplateColumns=`repeat(${Math.min(6,Math.max(1,Math.ceil(ps.length/2)))},minmax(0,1fr))`;
+    g.innerHTML=ps.map(p=>{const s=calc(evs.filter(e=>e.key===p.key));
+      return `<button class="pbox" data-team="${t}" data-key="${esc(p.key)}"><div class="num">${esc(p.num||'·')}</div><div class="nm">${esc(p.name)}</div><div class="st"><b>${s.pts}</b> pt · ${s.pf} F · ${s.reb} R</div></button>`;}).join('');
+  });
+  renderHeader();
+}
+['H','A'].forEach(t=>$('grid'+t).addEventListener('click',e=>{const b=e.target.closest('.pbox');if(b)openMenu(b.dataset.team,b.dataset.key,b);}));
+
+/* ---- menu contestuale ---- */
+function openMenu(team,key,el){
+  closeMenu();
+  menu={team,key,el};
+  el.classList.add('sel');
+  const m=$('menu');
+  m.innerHTML=`<div class="mh"><b>${esc(pname(team,key))}</b><span>${esc(S.teams[team].name)} · ${pl(S.period)}</span></div>`+
+    OPTS.map(r=>`<div class="mrow">${[r.a,r.b].map(o=>`<button class="opt ${o.c}" data-t="${o.t}">${o.l}</button>`).join('')}</div>`).join('');
+  m.style.display='block';
+  const r=el.getBoundingClientRect(),H=m.offsetHeight,W=m.offsetWidth;
+  let top=r.bottom+6; if(top+H>innerHeight-8)top=Math.max(8,r.top-H-6);
+  let left=r.left+r.width/2-W/2; left=Math.max(8,Math.min(left,innerWidth-W-8));
+  m.style.top=top+'px';m.style.left=left+'px';
+}
+function closeMenu(){if(menu&&menu.el)menu.el.classList.remove('sel');menu=null;$('menu').style.display='none';}
+$('menu').addEventListener('click',e=>{
+  const o=e.target.closest('.opt'); if(!menu||!o)return;
+  const {team,key}=menu,ty=o.dataset.t,t=Date.now();
+  S.events.push({id:t+'-'+Math.floor(Math.random()*1e6),team,key,type:ty,period:S.period,t});
+  save(); closeMenu(); renderGame();
+  const b=document.querySelector(`.pbox[data-key="${CSS.escape(key)}"]`);
+  if(b){b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),500);}
+  toast(pname(team,key)+': '+NAME[ty]);
+});
+document.addEventListener('click',e=>{if(menu&&!e.target.closest('#menu')&&!e.target.closest('.pbox'))closeMenu();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeMenu();$('modal').style.display='none';}
+});
+
+/* ---- recap & stats ---- */
+const CMP=[
+ ['Punti',s=>s.pts,s=>s.pts],
+ ['Tiri liberi',s=>s.ftm,s=>`${s.ftm}/${s.fta} (${pct(s.ftm,s.fta)})`],
+ ['Tiri da 2',s=>s.t2m,s=>`${s.t2m}/${s.t2a} (${pct(s.t2m,s.t2a)})`],
+ ['Tiri da 3',s=>s.t3m,s=>`${s.t3m}/${s.t3a} (${pct(s.t3m,s.t3a)})`],
+ ['Tiri dal campo',s=>s.fgm,s=>`${s.fgm}/${s.fga} (${pct(s.fgm,s.fga)})`],
+ ['Rimbalzi offensivi',s=>s.oreb,s=>s.oreb],
+ ['Rimbalzi difensivi',s=>s.dreb,s=>s.dreb],
+ ['Rimbalzi totali',s=>s.reb,s=>s.reb],
+ ['Falli fatti',s=>s.pf,s=>s.pf],
+ ['Falli subiti',s=>s.pfd,s=>s.pfd],
+ ['Palle perse',s=>s.tov,s=>s.tov],
+ ['Palle recuperate',s=>s.stl,s=>s.stl]];
+function periodsUsed(){const m=Math.max(4,...S.events.map(e=>e.period||1));return Array.from({length:m},(_,i)=>i+1);}
+function renderRecap(){
+  const per=rPeriod==='all'?null:+rPeriod;
+  const ev=S.events.filter(e=>per==null||e.period===per);
+  const sH=calc(teamEv('H',ev)),sA=calc(teamEv('A',ev));
+  const ps=periodsUsed();
+  const popts=`<option value="all">Tutta la partita</option>`+ps.map(p=>`<option value="${p}" ${rPeriod==p?'selected':''}>${pl(p)}</option>`).join('');
+  let h=`<div class="toolbar"><select id="rPer">${popts}</select><span style="flex:1"></span><button class="btn" id="bCsv">⬇ Scarica CSV recap</button></div>`;
+  h+=`<div class="card"><div class="big"><span class="n h">${esc(S.teams.H.name)}</span><span class="p h">${sH.pts}</span><span style="color:var(--mut)">–</span><span class="p a">${sA.pts}</span><span class="n a">${esc(S.teams.A.name)}</span></div>
+   <table class="tbl" style="margin-top:8px"><thead><tr><th class="l"></th>${ps.map(p=>`<th>${pl(p)}</th>`).join('')}</tr></thead><tbody>
+   ${['H','A'].map(t=>`<tr style="cursor:default"><td class="l ${t.toLowerCase()}"><b>${esc(S.teams[t].name)}</b></td>${ps.map(p=>`<td>${calc(teamEv(t,S.events.filter(e=>e.period===p))).pts}</td>`).join('')}</tr>`).join('')}
+   </tbody></table></div>`;
+  h+=`<div class="card"><h2>Confronto squadre</h2>`+CMP.map(([l,v,f])=>{const a=v(sH),b=v(sA),tot=a+b,w=tot?100*a/tot:50;
+    return `<div class="cmp"><span class="v h">${f(sH)}</span><span class="l">${l}</span><span class="v a">${f(sA)}</span><div class="bar"><i style="width:${w}%"></i></div></div>`;}).join('')+`</div>`;
+  const ps2=players(rTeam),evT=teamEv(rTeam,ev),tt=calc(evT);
+  const row=(p,s,cls='')=>`<tr ${p?`data-key="${esc(p.key)}"`:''} class="${cls}"><td>${p?esc(p.num):''}</td><td class="l">${p?esc(p.name):'Totale squadra'}</td><td class="pts">${s.pts}</td><td>${s.ftm}/${s.fta}</td><td>${s.t2m}/${s.t2a}</td><td>${s.t3m}/${s.t3a}</td><td>${pct(s.fgm,s.fga)}</td><td>${s.oreb}</td><td>${s.dreb}</td><td>${s.reb}</td><td>${s.pf}</td><td>${s.pfd}</td><td>${s.tov}</td><td>${s.stl}</td></tr>`;
+  h+=`<div class="card"><div class="toolbar" style="margin-bottom:8px"><div class="seg" id="rTeam"><button data-t="H" class="${rTeam==='H'?'on':''}">${esc(S.teams.H.name)}</button><button data-t="A" class="${rTeam==='A'?'on':''}">${esc(S.teams.A.name)}</button></div><span class="mut">Clicca un giocatore per il dettaglio</span></div>
+   <div style="overflow:auto"><table class="tbl"><thead><tr><th>#</th><th class="l">Giocatore</th><th title="Punti">PTS</th><th title="Tiri liberi">TL</th><th title="Tiri da 2">2P</th><th title="Tiri da 3">3P</th><th title="% dal campo">FG%</th><th title="Rimbalzi offensivi">RO</th><th title="Rimbalzi difensivi">RD</th><th title="Rimbalzi totali">RT</th><th title="Falli fatti">FF</th><th title="Falli subiti">FS</th><th title="Palle perse">PP</th><th title="Palle recuperate">REC</th></tr></thead><tbody>`+
+   ps2.map(p=>row(p,calc(evT.filter(e=>e.key===p.key)))).join('')+row(null,tt,'tot')+`</tbody></table></div></div>`;
+  $('recap').innerHTML=h;
+}
+$('recap').addEventListener('change',e=>{if(e.target.id==='rPer'){rPeriod=e.target.value;renderRecap();}});
+$('recap').addEventListener('click',e=>{
+  const sb=e.target.closest('#rTeam button');if(sb){rTeam=sb.dataset.t;renderRecap();return;}
+  if(e.target.closest('#bCsv')){exportCsv();return;}
+  const tr=e.target.closest('tbody tr[data-key]');if(tr)openDetail(tr.dataset.key);
+});
+
+/* ---- dettaglio giocatore ---- */
+let detailKey=null;
+function openDetail(key){detailKey=key;renderDetail();$('modal').style.display='flex';}
+function renderDetail(){
+  const per=rPeriod==='all'?null:+rPeriod;
+  const t=detailKey.split('|')[0],evAll=S.events.filter(e=>e.key===detailKey);
+  const evs=evAll.filter(e=>per==null||e.period===per),s=calc(evs);
+  $('mbox').innerHTML=`<div class="toolbar"><h3 style="margin:0;color:var(--${t==='H'?'home':'away'})">${esc(pname(t,detailKey))} <span class="mut">· ${esc(S.teams[t].name)} · ${per==null?'tutta la partita':pl(per)}</span></h3><span style="flex:1"></span><button class="btn" id="mClose">✕ Chiudi</button></div>
+   <div class="tiles"><div class="tile"><b>${s.pts}</b><span>PUNTI</span></div><div class="tile"><b>${s.reb}</b><span>RIMBALZI</span></div><div class="tile"><b>${s.pf}</b><span>FALLI FATTI</span></div><div class="tile"><b>${s.tov}</b><span>PALLE PERSE</span></div><div class="tile"><b>${s.stl}</b><span>RECUPERI</span></div></div>
+   <table class="tbl"><thead><tr><th class="l">Tiro</th><th>Segnati</th><th>Tentati</th><th>%</th></tr></thead><tbody style="pointer-events:none">
+   <tr><td class="l">Tiri liberi</td><td>${s.ftm}</td><td>${s.fta}</td><td>${pct(s.ftm,s.fta)}</td></tr>
+   <tr><td class="l">Tiri da 2</td><td>${s.t2m}</td><td>${s.t2a}</td><td>${pct(s.t2m,s.t2a)}</td></tr>
+   <tr><td class="l">Tiri da 3</td><td>${s.t3m}</td><td>${s.t3a}</td><td>${pct(s.t3m,s.t3a)}</td></tr>
+   <tr><td class="l"><b>Dal campo</b></td><td>${s.fgm}</td><td>${s.fga}</td><td>${pct(s.fgm,s.fga)}</td></tr></tbody></table>
+   <div class="mut" style="margin:8px 0 2px">Rimbalzi: ${s.oreb} off · ${s.dreb} dif &nbsp;|&nbsp; Falli subiti: ${s.pfd}</div>
+   <h2 style="margin:12px 0 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em">Azioni (dalla più recente)</h2>`+
+   (evs.length?evs.slice().reverse().map(e=>`<div class="ev"><span class="q">${pl(e.period||1)}</span>${NAME[e.type]}<button class="x" data-id="${e.id}" title="Elimina">✕</button></div>`).join(''):'<div class="mut">Nessuna azione</div>');
+}
+$('modal').addEventListener('click',e=>{
+  if(e.target.id==='modal'||e.target.id==='mClose'||e.target.id==='rcNo'){$('modal').style.display='none';return;}
+  if(e.target.id==='rcCsv'){exportCsv(true);doReset();return;}
+  if(e.target.id==='rcYes'){doReset();return;}
+  const x=e.target.closest('.x');
+  if(x){S.events=S.events.filter(v=>v.id!==x.dataset.id);save();renderDetail();renderRecap();renderHeader();}
+});
+
+/* ---- esporta ---- */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+function exportCsv(all){
+  const per=(all||rPeriod==='all')?null:+rPeriod,ev=S.events.filter(e=>per==null||e.period===per);
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const rows=[['Squadra','N','Giocatore','PTS','TL_M','TL_T','2P_M','2P_T','3P_M','3P_T','FG%','RO','RD','RT','FF','FS','PP','REC'].join(',')];
+  const line=(sq,n,nm,s)=>[q(sq),q(n),q(nm),s.pts,s.ftm,s.fta,s.t2m,s.t2a,s.t3m,s.t3a,pct(s.fgm,s.fga),s.oreb,s.dreb,s.reb,s.pf,s.pfd,s.tov,s.stl].join(',');
+  ['H','A'].forEach(t=>{players(t).forEach(p=>rows.push(line(S.teams[t].name,p.num,p.name,calc(ev.filter(e=>e.key===p.key)))));
+    rows.push(line(S.teams[t].name,'','TOTALE SQUADRA',calc(teamEv(t,ev))));});
+  rows.push('');rows.push(['Azioni (cronologico)'].join(','));rows.push(['Periodo','Squadra','Giocatore','Azione'].join(','));
+  ev.forEach(e=>rows.push([pl(e.period||1),q(S.teams[e.team].name),q(pname(e.team,e.key)),q(NAME[e.type])].join(',')));
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const nm=(S.teams.H.name+'_vs_'+S.teams.A.name).replace(/[^\w\-]+/g,'_');
+  download(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),`recap_${nm}_${ds}${per==null?'':'_'+pl(per)}.csv`);
+  toast('CSV scaricato');
+}
+/* ---- squadre / impostazioni ---- */
+function renderSetup(){
+  const col=t=>`<div class="card"><h2>${t==='H'?'Squadra di casa':'Squadra ospite'}</h2>
+   <input type="text" id="name${t}" value="${esc(S.teams[t].name)}" style="width:100%;margin-bottom:8px" placeholder="Nome squadra">
+   <label class="btn" style="display:inline-block;margin-bottom:8px;cursor:pointer">📂 Carica file giocatori<input type="file" id="file${t}" accept=".txt,.csv" hidden></label>
+   <textarea id="raw${t}" spellcheck="false">${esc(S.teams[t].raw)}</textarea>
+   <div class="mut">Un giocatore per riga: <code>numero;cognome</code> (oppure solo il nome).</div></div>`;
+  $('setup').innerHTML=`<div class="setgrid">${col('H')}${col('A')}</div>
+   <div class="toolbar"><button class="btn go" id="bApply">Applica squadre</button><button class="btn" id="bTest">Ripristina giocatori di prova</button><span style="flex:1"></span>
+   <button class="btn" id="bExp">⬇ Backup JSON</button><label class="btn" style="cursor:pointer">⬆ Importa backup<input type="file" id="fImp" accept=".json" hidden></label><button class="btn danger" id="bNew">🗑 Nuova partita</button></div>
+   <div class="mut">Gli eventi sono salvati nel browser. Se cambi il numero o il nome di un giocatore, le sue azioni passate non si collegano più a lui.</div>`;
+}
+$('setup').addEventListener('click',e=>{
+  if(e.target.id==='bApply'){['H','A'].forEach(t=>{S.teams[t].name=$('name'+t).value.trim()||(t==='H'?'Casa':'Ospiti');S.teams[t].raw=$('raw'+t).value;});save();toast('Squadre aggiornate');}
+  if(e.target.id==='bTest'){S.teams.H.raw=TEST_H;S.teams.A.raw=TEST_A;save();renderSetup();toast('Giocatori di prova ripristinati');}
+  if(e.target.id==='bExp')download(new Blob([JSON.stringify(S)],{type:'application/json'}),'partita_backup.json');
+  if(e.target.id==='bNew')resetGame();
+});
+$('setup').addEventListener('change',async e=>{
+  const id=e.target.id,f=e.target.files&&e.target.files[0];if(!f)return;
+  if(id==='fileH'||id==='fileA'){$('raw'+id.slice(-1)).value=(await f.text()).replace(/\r/g,'');}
+  if(id==='fImp'){try{const d=JSON.parse(await f.text());if(!d.teams||!Array.isArray(d.events))throw 0;S=d;save();renderSetup();renderHeader();toast('Backup importato');}catch(_){alert('File non valido');}}
+});
+
+renderHeader();renderGame();
+</script>
+</body>
+</html>
