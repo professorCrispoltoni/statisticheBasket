@@ -40,9 +40,9 @@ header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0b0
 .pbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:0;transition:transform .08s,background .2s}
 .pbox:hover{border-color:var(--c)}
 .pbox:active{transform:scale(.97)}
-.pbox .num{font-size:30px;font-weight:800;color:var(--c);line-height:1}
-.pbox .nm{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pbox .st{font-size:12px;color:var(--mut)}
+.pbox .num{font-size:42px;font-weight:800;color:var(--c);line-height:1}
+.pbox .nm{font-size:21px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbox .st{font-size:15px;color:var(--mut)}
 .pbox .st b{color:var(--ink)}
 .pbox.sel{outline:2px solid var(--c);background:#2c3752}
 .pbox.flash{background:#2b6a3a}
@@ -133,12 +133,14 @@ textarea{width:100%;height:240px;resize:vertical;font-family:ui-monospace,Menlo,
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='statsbasket:v1';
-const TEST_H="4;Rossi\n5;Bianchi\n7;Conti\n8;Ferri\n9;Greco\n10;Moretti\n11;Costa\n13;Marini\n14;Gallo\n15;Villa";
-const TEST_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n12;Serra\n13;Leone\n21;Longo\n23;Barbieri";
+const OLD_H="4;Rossi\n5;Bianchi\n7;Conti\n8;Ferri\n9;Greco\n10;Moretti\n11;Costa\n13;Marini\n14;Gallo\n15;Villa";
+const TEST_H="4;Rossi\n5;Bianchi\n7;Conti\n8;Ferri\n9;Greco\n10;Moretti\n11;Costa\n12;Fabbri\n13;Marini\n14;Gallo\n15;Villa\n17;Sorbi";
+const OLD_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n12;Serra\n13;Leone\n21;Longo\n23;Barbieri";
+const TEST_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n11;Pellegrini\n12;Serra\n13;Leone\n18;Martini\n21;Longo\n23;Barbieri";
 
 /* ---- stato ---- */
 function fresh(){return{teams:{H:{name:'Fratta',raw:TEST_H},A:{name:'Ospiti',raw:TEST_A}},events:[],period:1};}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.teams&&Array.isArray(d.events))return d;}catch(_){}return fresh();}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.teams&&Array.isArray(d.events)){if(d.teams.H.raw===OLD_H)d.teams.H.raw=TEST_H;if(d.teams.A.raw===OLD_A)d.teams.A.raw=TEST_A;return d;}}catch(_){}return fresh();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}}
 let S=load(),rTeam='H',rPeriod='all',menu=null,toastT=null;
 
