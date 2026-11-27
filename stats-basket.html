@@ -41,7 +41,7 @@ header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0b0
 .pbox:hover{border-color:var(--c)}
 .pbox:active{transform:scale(.97)}
 .pbox .num{font-size:42px;font-weight:800;color:var(--c);line-height:1}
-.pbox .nm{font-size:21px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbox .nm{font-size:19px;line-height:1.1;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pbox .st{font-size:15px;color:var(--mut)}
 .pbox .st b{color:var(--ink)}
 .pbox.sel{outline:2px solid var(--c);background:#2c3752}
@@ -173,6 +173,12 @@ const TEST_H="4;Rossi\n5;Bianchi\n7;Conti\n8;Ferri\n9;Greco\n10;Moretti\n11;Cost
 const OLD_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n12;Serra\n13;Leone\n21;Longo\n23;Barbieri";
 const TEST_A="3;Neri\n6;Esposito\n7;Ricci\n8;Bruno\n9;De Luca\n10;Fontana\n11;Pellegrini\n12;Serra\n13;Leone\n18;Martini\n21;Longo\n23;Barbieri";
 
+const MAXP=12;
+const PRESETS=[
+ {name:'U17 Gold',raw:"3;Corbucci\n4;Villarini\n5;Corsici\n7;Deplanu\n11;Pieroni\n12;Tiezzi\n13;Baldi\n16;Girelli\n21;Cozzari\n28;Giovannoni"},
+ {name:'DR1',raw:"0;Babucci Antonio\n3;Plavenieks Lauris\n6;Sierini Riccardo\n8;Ragni Giovanni\n9;Pelloni Giovanni\n11;Nardi Filippo\n12;Gregori Tommaso\n13;Pelloni Leandro\n15;Crispoltoni Andrea\n16;Palleri Cesare\n24;Bacocco Lorenzo\n25;Gialli Lorenzo"},
+ {name:'Giocatori di prova (casa)',raw:TEST_H,test:1},
+ {name:'Giocatori di prova (ospiti)',raw:TEST_A,test:1}];
 /* ---- stato ---- */
 function fresh(){return{teams:{H:{name:'Fratta',raw:TEST_H},A:{name:'Ospiti',raw:TEST_A}},events:[],period:1};}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.teams&&Array.isArray(d.events)){if(d.teams.H.raw===OLD_H)d.teams.H.raw=TEST_H;if(d.teams.A.raw===OLD_A)d.teams.A.raw=TEST_A;return d;}}catch(_){}return fresh();}
@@ -204,7 +210,7 @@ function parse(raw,team){
   });
   return out;
 }
-const players=t=>parse(S.teams[t].raw,t);
+const players=t=>parse(S.teams[t].raw,t).slice(0,MAXP);
 const pname=(t,key)=>{const p=players(t).find(x=>x.key===key);return p?(p.num?'#'+p.num+' ':'')+p.name:'(giocatore rimosso)';};
 
 function calc(evs){
@@ -381,12 +387,14 @@ function exportCsv(all){
   toast('CSV scaricato');
 }
 /* ---- squadre / impostazioni ---- */
-function renderSetup(){
+function renderSetup(){ setTimeout(()=>{updCnt('H');updCnt('A');},0);
   const col=t=>`<div class="card"><h2>${t==='H'?'Squadra di casa':'Squadra ospite'}</h2>
    <input type="text" id="name${t}" value="${esc(S.teams[t].name)}" style="width:100%;margin-bottom:8px" placeholder="Nome squadra">
+   <select id="pre${t}" style="width:100%;margin-bottom:8px"><option value="">⚡ Carica squadra preimpostata…</option>${PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select>
    <label class="btn" style="display:inline-block;margin-bottom:8px;cursor:pointer">📂 Carica file giocatori<input type="file" id="file${t}" accept=".txt,.csv" hidden></label>
    <textarea id="raw${t}" spellcheck="false">${esc(S.teams[t].raw)}</textarea>
-   <div class="mut">Un giocatore per riga: <code>numero;cognome</code> (oppure solo il nome).</div></div>`;
+   <div class="mut" id="cnt${t}"></div>
+   <div class="mut">Un giocatore per riga: <code>numero;cognome</code>. In partita vanno i <b>primi ${MAXP}</b> della lista: togli i non convocati.</div></div>`;
   $('setup').innerHTML=`<div class="setgrid">${col('H')}${col('A')}</div>
    <div class="toolbar"><button class="btn go" id="bApply">Applica squadre</button><button class="btn" id="bTest">Ripristina giocatori di prova</button><span style="flex:1"></span>
    <button class="btn" id="bExp">⬇ Backup JSON</button><label class="btn" style="cursor:pointer">⬆ Importa backup<input type="file" id="fImp" accept=".json" hidden></label><button class="btn danger" id="bNew">🗑 Nuova partita</button></div>
@@ -398,7 +406,15 @@ $('setup').addEventListener('click',e=>{
   if(e.target.id==='bExp')download(new Blob([JSON.stringify(S)],{type:'application/json'}),'partita_backup.json');
   if(e.target.id==='bNew')resetGame();
 });
+function updCnt(t){
+  const el=$('cnt'+t),ta=$('raw'+t); if(!el||!ta)return;
+  const all=parse(ta.value,t),n=all.length;
+  el.innerHTML=n>MAXP?`<span style="color:#ffa94d">⚠ ${n} giocatori in lista: verranno usati solo i primi ${MAXP}. Esclusi: ${all.slice(MAXP).map(p=>esc((p.num?p.num+' ':'')+p.name)).join(', ')}</span>`:`${n} giocatori in lista`;
+}
+$('setup').addEventListener('input',e=>{if(e.target.id==='rawH')updCnt('H');if(e.target.id==='rawA')updCnt('A');});
 $('setup').addEventListener('change',async e=>{
+  if(e.target.id==='preH'||e.target.id==='preA'){const t=e.target.id.slice(-1),p=PRESETS[+e.target.value];if(!p)return;
+    S.teams[t].name=p.test?(t==='H'?'Fratta':'Ospiti'):p.name;S.teams[t].raw=p.raw;save();renderSetup();toast(S.teams[t].name+' caricata');return;}
   const id=e.target.id,f=e.target.files&&e.target.files[0];if(!f)return;
   if(id==='fileH'||id==='fileA'){$('raw'+id.slice(-1)).value=(await f.text()).replace(/\r/g,'');}
   if(id==='fImp'){try{const d=JSON.parse(await f.text());if(!d.teams||!Array.isArray(d.events))throw 0;S=d;save();renderSetup();renderHeader();toast('Backup importato');}catch(_){alert('File non valido');}}
